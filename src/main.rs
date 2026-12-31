@@ -45,10 +45,7 @@ fn dbfs(data: &[f32]) -> f32 {
     // averaging out all the channels together, which is probably
     // the right thing to do.
 
-
-    // - f32 sample format is in the range -1..=1 so we should
-    // now have a number in 0..=1
-    (20.0f32 * rms(data).log10())// .clamp(-96.0, 0.0)
+    (20.0f32 * rms(data).log10()).clamp(-96.0, 0.0)
 }
 
 fn abs_avg(data: &[f32]) -> f32 {
