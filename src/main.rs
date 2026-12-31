@@ -53,6 +53,11 @@ fn abs_avg(data: &[f32]) -> f32 {
 }
 
 fn data_callback(data: &[f32], _info: &InputCallbackInfo) {
+    
+    // TODO: we calculate RMS over an arbitrary short period (seems to be
+    // 1024 samples atm). should probably average over a better defined
+    // period like 300ms or something? and/or check peak values as well
+
     print!("\x1b[2K"); // clear line
     print!("\r"); // move cursor to beginning
     print!(" dbfs={:<10.5}  max={:<10.5}  rms={:<10.5}  abs_avg={:<10.5}         ", dbfs(data), max(data), rms(data), abs_avg(data));
