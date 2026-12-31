@@ -1,5 +1,7 @@
 use std::time::Duration;
 use std::thread;
+use std::sync::mpsc::channel;
+use ctrlc;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{InputCallbackInfo, Error, SampleFormat};
 
@@ -24,6 +26,10 @@ fn error(e: Error) {
 }
 
 fn main() {
+    let (send_exit, recv_exit) = channel();
+    ctrlc::set_handler(move || send_exit.send(()).expect("unable to send exit signal")).expect("unable to set up ctrlc handler");
+
+
     let host = cpal::default_host();
     let device = host.default_input_device().expect("unable to get default input device");
     println!("device: {device:?}");
@@ -39,5 +45,7 @@ fn main() {
 
     println!("setup complete");
 
-    thread::sleep(Duration::from_secs(10));
+    println!("waiting for ctrl-c ...");
+    recv_exit.recv().expect("failed to receive exit signal");
+    println!("exiting!");
 }
