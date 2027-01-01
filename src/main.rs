@@ -93,6 +93,7 @@ fn main() -> Result<()> {
 
     println!("setup complete");
 
+    // TODO: can we still do ctrlc handling while egui is blocking the main thread?
     // println!("waiting for ctrl-c ...");
     // recv_exit.recv().expect("failed to receive exit signal");
     // println!();
