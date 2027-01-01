@@ -99,19 +99,6 @@ impl LevelsData {
     }
 }
 
-// fn data_callback(data: &[f32], _info: &InputCallbackInfo) {
-//
-// TODO: we calculate RMS over an arbitrary short period (seems to be
-// 1024 samples atm). should probably average over a better defined
-// period like 300ms or something? and/or check peak values as well
-
-// print!("\x1b[2K"); // clear line
-// print!("\r"); // move cursor to beginning
-// print!(" dbfs={:<10.5}  max={:<10.5}  rms={:<10.5}  abs_avg={:<10.5}         ", dbfs(data), max(data), rms(data), abs_avg(data));
-// io::stdout().flush();
-// dbg!(data.len(), dbfs(data));
-// }
-
 fn error(e: Error) {
     panic!("Error in input stream {:?}", e);
 }
@@ -150,6 +137,7 @@ fn main() -> Result<()> {
 
     println!("setup complete");
 
+    /*
     loop {
         thread::sleep(Duration::from_millis(500));
 
@@ -163,6 +151,7 @@ fn main() -> Result<()> {
         );
         io::stdout().flush();
     }
+    */
 
     // TODO: can we still do ctrlc handling while egui is blocking the main thread?
     // println!("waiting for ctrl-c ...");
@@ -177,7 +166,7 @@ fn main() -> Result<()> {
     eframe::run_native(
         "potato",
         window_options,
-        Box::new(|cc| Ok(Box::<App>::default())),
+        Box::new(|cc| Ok(Box::<App>::new(App::new(levels_rx)))),
         // rust complains because eframe's err type here contains a NotNull<c_void> or similar
         // which isn't Send, so we can't use the `?` mechanism unless we convert it to a Send-
         // able type
@@ -187,18 +176,28 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-struct App {}
+struct App {
+    levels_rx: mpsc::Receiver<LevelsData>,
+}
 
-impl Default for App {
-    fn default() -> Self {
-        Self {}
+impl App {
+    fn new(levels_rx: mpsc::Receiver<LevelsData>) -> Self {
+        Self { levels_rx }
     }
 }
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("hello");
+            ui.request_repaint();
+            let p = ui.painter();
+            let levels = recv_max(&self.levels_rx, LevelsData::min());
+            // TODO: available_size can be infinite: deal with that case sensibly
+            let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, ui.available_size());
+            let zero = bounds.with_max_x(0.0);
+            let t = 1.0 - (-levels.dbfs / 96.0);
+            let rect = zero.lerp_towards(&bounds, t);
+            p.rect_filled(rect, 0, egui::Color32::RED);
         });
     }
 }
