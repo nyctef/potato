@@ -128,7 +128,7 @@ fn main() -> Result<()> {
     let stream = device
         .build_input_stream(
             config.into(),
-            move |data, _info| levels_tx.send(LevelsData::from_data(data)).unwrap(),
+            move |data, _info| _ = levels_tx.send(LevelsData::from_data(data)),
             error,
             stream_build_timeout,
         )
