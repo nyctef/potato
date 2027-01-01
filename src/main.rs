@@ -1,11 +1,12 @@
 use std::time::Duration;
-use std::thread;
 use std::sync::mpsc::channel;
 use std::io;
 use std::io::Write;
 use ctrlc;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{InputCallbackInfo, Error, SampleFormat};
+use eframe::egui;
+use color_eyre::eyre::{Result, WrapErr, eyre};
 
 fn rms(data: &[f32]) -> f32 {
     if data.is_empty() {
@@ -69,7 +70,9 @@ fn error(e: Error) {
     panic!("Error in input stream {:?}", e);
 }
 
-fn main() {
+fn main() -> Result<()> {
+    color_eyre::install()?;
+
     let (send_exit, recv_exit) = channel();
     ctrlc::set_handler(move || send_exit.send(()).expect("unable to send exit signal")).expect("unable to set up ctrlc handler");
 
@@ -90,8 +93,39 @@ fn main() {
 
     println!("setup complete");
 
-    println!("waiting for ctrl-c ...");
-    recv_exit.recv().expect("failed to receive exit signal");
-    println!();
-    println!("exiting!");
+    // println!("waiting for ctrl-c ...");
+    // recv_exit.recv().expect("failed to receive exit signal");
+    // println!();
+    // println!("exiting!");
+    //
+    let window_options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_inner_size([300.0, 30.0]),
+        ..Default::default()
+    };
+    eframe::run_native("potato",
+        window_options,
+        Box::new(|cc| {
+            Ok(Box::<App>::default())
+    }),
+    // rust complains because eframe's err type here contains a NotNull<c_void> or similar
+    // which isn't Send, so we can't use the `?` mechanism unless we convert it to a Send-
+    // able type
+    ).map_err(|e| eyre!("unable to run ui: {e}"))?;
+
+    Ok(())
 }
+
+struct App {}
+
+impl Default for App {
+    fn default() -> Self { Self {} }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.heading("hello");
+        });
+    }
+}
+
