@@ -1,7 +1,9 @@
 use std::time::Duration;
-use std::sync::mpsc::channel;
+use std::sync::mpsc;
 use std::io;
 use std::io::Write;
+use std::cmp::Ordering;
+use std::thread;
 use ctrlc;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{InputCallbackInfo, Error, SampleFormat};
@@ -53,18 +55,56 @@ fn abs_avg(data: &[f32]) -> f32 {
     data.into_iter().map(|&s| s.abs()).sum::<f32>() / data.len() as f32
 }
 
-fn data_callback(data: &[f32], _info: &InputCallbackInfo) {
-    
+fn recv_max<T>(rx: &mpsc::Receiver<T>, min_value: T) -> T where T:PartialOrd {
+    let mut result = min_value;
+    while let Ok(x) = rx.try_recv() {
+        if x.partial_cmp(&result) == Some(Ordering::Greater) {
+        result = x
+        }
+    }
+    result
+}
+
+#[derive(Debug, PartialEq, PartialOrd)]
+struct LevelsData {
+    dbfs: f32,
+    max: f32,
+    rms: f32,
+    abs_avg: f32,
+}
+
+impl LevelsData {
+    pub fn from_data(data: &[f32]) -> Self {
+        Self {
+            dbfs: dbfs(data),
+            max: max(data),
+            rms: rms(data),
+            abs_avg: abs_avg(data),
+        }
+    }
+
+    pub fn min() -> Self {
+        Self {
+            dbfs: f32::NEG_INFINITY,
+            max: f32::NEG_INFINITY,
+            rms: f32::NEG_INFINITY,
+            abs_avg: f32::NEG_INFINITY,
+        }
+    }
+}
+
+// fn data_callback(data: &[f32], _info: &InputCallbackInfo) {
+//
     // TODO: we calculate RMS over an arbitrary short period (seems to be
     // 1024 samples atm). should probably average over a better defined
     // period like 300ms or something? and/or check peak values as well
 
-    print!("\x1b[2K"); // clear line
-    print!("\r"); // move cursor to beginning
-    print!(" dbfs={:<10.5}  max={:<10.5}  rms={:<10.5}  abs_avg={:<10.5}         ", dbfs(data), max(data), rms(data), abs_avg(data));
-    io::stdout().flush();
+    // print!("\x1b[2K"); // clear line
+    // print!("\r"); // move cursor to beginning
+    // print!(" dbfs={:<10.5}  max={:<10.5}  rms={:<10.5}  abs_avg={:<10.5}         ", dbfs(data), max(data), rms(data), abs_avg(data));
+    // io::stdout().flush();
     // dbg!(data.len(), dbfs(data));
-}
+// }
 
 fn error(e: Error) {
     panic!("Error in input stream {:?}", e);
@@ -73,8 +113,8 @@ fn error(e: Error) {
 fn main() -> Result<()> {
     color_eyre::install()?;
 
-    let (send_exit, recv_exit) = channel();
-    ctrlc::set_handler(move || send_exit.send(()).expect("unable to send exit signal")).expect("unable to set up ctrlc handler");
+    let (exit_tx, exit_rx) = mpsc::channel();
+    ctrlc::set_handler(move || exit_tx.send(()).expect("unable to send exit signal")).expect("unable to set up ctrlc handler");
 
 
     let host = cpal::default_host();
@@ -86,16 +126,29 @@ fn main() -> Result<()> {
     }
     println!("config: {config:?}");
     
+    let (levels_tx, levels_rx) = mpsc::channel();
     let stream_build_timeout = Some(Duration::from_secs(1));
-    let stream = device.build_input_stream(config.into(), data_callback, error, stream_build_timeout)
+    let stream = device.build_input_stream(config.into(), move |data, _info| { levels_tx.send(LevelsData::from_data(data)).unwrap() }, error, stream_build_timeout)
         .expect("unable to build input stream");
     stream.play().expect("failed to start input stream");
 
     println!("setup complete");
 
+    loop {
+        thread::sleep(Duration::from_millis(500));
+
+        let levels = recv_max(&levels_rx, LevelsData::min());
+
+    print!("\x1b[2K"); // clear line
+    print!("\r"); // move cursor to beginning
+    print!(" dbfs={:<10.5}  max={:<10.5}  rms={:<10.5}  abs_avg={:<10.5}         ", levels.dbfs, levels.max, levels.rms, levels.abs_avg);
+    io::stdout().flush();
+
+    }
+
     // TODO: can we still do ctrlc handling while egui is blocking the main thread?
     // println!("waiting for ctrl-c ...");
-    // recv_exit.recv().expect("failed to receive exit signal");
+    // exit_rx.recv().expect("failed to receive exit signal");
     // println!();
     // println!("exiting!");
     //
