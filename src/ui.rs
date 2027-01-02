@@ -9,8 +9,7 @@ impl eframe::App for App {
         // TODO: available_size can be infinite: deal with that case sensibly
         let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, ui.available_size());
         let zero = bounds.with_max_x(0.0);
-        let t = 1.0 - (-self.levels.dbfs / 96.0);
-        let rect = zero.lerp_towards(&bounds, t);
+        let rect = zero.lerp_towards(&bounds, self.level_width);
         p.rect_filled(rect, 0, egui::Color32::RED);
     }
 }

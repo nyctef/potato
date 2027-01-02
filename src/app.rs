@@ -5,19 +5,20 @@ use std::time::Duration;
 
 pub struct App {
     levels_rx: mpsc::Receiver<LevelsData>,
-    pub levels: LevelsData,
+    pub level_width: f32,
 }
 
 impl App {
     pub fn new(levels_rx: mpsc::Receiver<LevelsData>) -> Self {
         Self {
             levels_rx,
-            levels: LevelsData::min(),
+            level_width: 0.0,
         }
     }
 
     pub fn update(&mut self, _dt: Duration) {
-        self.levels = recv_max(&self.levels_rx, LevelsData::min())
+        let levels = recv_max(&self.levels_rx, LevelsData::min());
+        self.level_width = 1.0 - (-levels.dbfs / 96.0);
     }
 }
 
