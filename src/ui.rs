@@ -8,8 +8,16 @@ impl eframe::App for App {
         let p = ui.painter();
         // TODO: available_size can be infinite: deal with that case sensibly
         let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, ui.available_size());
-        let zero = bounds.with_max_x(0.0);
-        let rect = zero.lerp_towards(&bounds, self.level_width);
-        p.rect_filled(rect, 0, egui::Color32::RED);
+        let (level_bounds, decay_bounds) = bounds.split_top_bottom_at_fraction(0.5);
+        // dbg!(bounds, level_bounds, decay_bounds);
+        let level_zero = level_bounds.with_max_x(0.0);
+        let level_rect = level_zero.lerp_towards(&level_bounds, self.level_width);
+        let level_color = if self.level_is_active { egui::Color32::GREEN } else { egui::Color32::RED };
+        p.rect_filled(level_rect, 0, level_color);
+
+        let decay_zero = decay_bounds.with_max_x(0.0);
+        let decay_rect = decay_zero.lerp_towards(&decay_bounds, self.decay_width);
+        let decay_color = if self.decay_is_active { egui::Color32::DARK_GREEN } else { egui::Color32::DARK_BLUE };
+        p.rect_filled(decay_rect, 0, decay_color);
     }
 }
