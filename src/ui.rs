@@ -1,7 +1,6 @@
 use crate::app::App;
-use std::time::Duration;
 use eframe;
-
+use std::time::Duration;
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {

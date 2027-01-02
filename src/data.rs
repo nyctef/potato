@@ -1,4 +1,3 @@
-
 #[derive(Debug, PartialEq, PartialOrd)]
 pub struct LevelsData {
     pub dbfs: f32,

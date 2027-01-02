@@ -1,7 +1,7 @@
-use std::sync::mpsc;
-use std::cmp::Ordering;
-use std::time::Duration;
 use crate::data::LevelsData;
+use std::cmp::Ordering;
+use std::sync::mpsc;
+use std::time::Duration;
 
 pub struct App {
     levels_rx: mpsc::Receiver<LevelsData>,
@@ -10,7 +10,10 @@ pub struct App {
 
 impl App {
     pub fn new(levels_rx: mpsc::Receiver<LevelsData>) -> Self {
-        Self { levels_rx , levels: LevelsData::min() }
+        Self {
+            levels_rx,
+            levels: LevelsData::min(),
+        }
     }
 
     pub fn update(&mut self, dt: Duration) {

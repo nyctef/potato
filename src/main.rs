@@ -11,9 +11,7 @@ mod app;
 mod data;
 mod ui;
 use crate::app::App;
-use crate::data::{LevelsData};
-
-
+use crate::data::LevelsData;
 
 fn error(e: Error) {
     panic!("Error in input stream {:?}", e);
@@ -91,4 +89,3 @@ fn main() -> Result<()> {
 
     Ok(())
 }
-
