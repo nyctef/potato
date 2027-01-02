@@ -31,12 +31,12 @@ fn rms(data: &[f32]) -> f32 {
         return 0.0;
     }
 
-    (data.into_iter().map(|s| s * s).sum::<f32>() / data.len() as f32).sqrt()
+    (data.iter().map(|s| s * s).sum::<f32>() / data.len() as f32).sqrt()
 }
 
 fn max(data: &[f32]) -> f32 {
     // using reduce instead of .max() since f32 doesn't have Ord
-    data.into_iter()
+    data.iter()
         .copied()
         .reduce(|acc, e| acc.max(e))
         .unwrap_or(0.0)
@@ -71,5 +71,5 @@ fn dbfs(data: &[f32]) -> f32 {
 }
 
 fn abs_avg(data: &[f32]) -> f32 {
-    data.into_iter().map(|&s| s.abs()).sum::<f32>() / data.len() as f32
+    data.iter().map(|&s| s.abs()).sum::<f32>() / data.len() as f32
 }

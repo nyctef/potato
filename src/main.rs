@@ -1,9 +1,7 @@
 use color_eyre::eyre::{Result, eyre};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Error, SampleFormat};
-use ctrlc;
 use eframe::egui;
-use std::cmp::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -20,7 +18,7 @@ fn error(e: Error) {
 fn main() -> Result<()> {
     color_eyre::install()?;
 
-    let (exit_tx, exit_rx) = mpsc::channel();
+    let (exit_tx, _exit_rx) = mpsc::channel();
     ctrlc::set_handler(move || exit_tx.send(()).expect("unable to send exit signal"))
         .expect("unable to set up ctrlc handler");
 
@@ -80,7 +78,7 @@ fn main() -> Result<()> {
     eframe::run_native(
         "potato",
         window_options,
-        Box::new(|cc| Ok(Box::<App>::new(App::new(levels_rx)))),
+        Box::new(|_cc| Ok(Box::<App>::new(App::new(levels_rx)))),
         // rust complains because eframe's err type here contains a NotNull<c_void> or similar
         // which isn't Send, so we can't use the `?` mechanism unless we convert it to a Send-
         // able type

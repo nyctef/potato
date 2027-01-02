@@ -1,5 +1,4 @@
 use crate::app::App;
-use eframe;
 use std::time::Duration;
 
 impl eframe::App for App {

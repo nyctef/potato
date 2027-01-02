@@ -16,7 +16,7 @@ impl App {
         }
     }
 
-    pub fn update(&mut self, dt: Duration) {
+    pub fn update(&mut self, _dt: Duration) {
         self.levels = recv_max(&self.levels_rx, LevelsData::min())
     }
 }
